@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n'
 import { ChevronRight } from 'lucide-react'
 import { experiments } from '../data/practice'
-import { isUnlocked, lessons, regions } from '../data/learning'
+import { lessons, regions } from '../data/learning'
 import { badges, useProgress } from '../state'
 import { Icon, LinkButton, MissionList, ProgressBar, SectionTitle, TextLink, Tile } from '../ui'
 import { RegionCard } from './Explore'
@@ -10,7 +10,7 @@ import { ActivityList, BadgeCard, Statistics } from './Profile'
 export function Home() {
   const { t } = useLanguage()
   const progress = useProgress()
-  const next = lessons.find(lesson => isUnlocked(lesson, progress.completed) && !progress.completed.includes(lesson.id))
+  const next = lessons.find(lesson => !progress.completed.includes(lesson.id))
   const featured = regions.slice(0, 2)
   const highlight = badges.find(badge => progress[badge.key].length >= badge.goal) ?? badges[0]
   return <>

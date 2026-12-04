@@ -3,7 +3,7 @@
 ## Implemented and verified
 
 - Nine main sections with deep links, site search, active navigation and responsive layouts.
-- Six illustrated learning regions, twelve lessons, prerequisite graph, quiz feedback, a searchable library with 26 components and subject filtering, and browser-local profile, history, missions and achievements.
+- Six illustrated learning regions and twelve lessons are accessible in any order. The skills graph suggests a learning path. Quizzes record completion and achievements follow actual activity. The platform also includes a searchable library with 26 components and subject filtering, and a browser-local profile, history and missions.
 - Thirteen analytical circuit examples with SVG schematics, adjustable parameters, run/pause/step/reset, live readings, current direction and voltage traces. The six added circuits model a loaded Zener regulator, steady-state RC filtering, NAND, XOR, energizing a series RL circuit and PWM with a resistive load.
 - Eighteen interactive formula examples across basic, analog, digital and industrial electronics. Each has bilingual assumptions, an equation, constrained inputs and a calculated result. Model notes link to related formulas where available.
 - Expanded simulation canvas with zoom, fit, drag and keyboard pan, session-persistent panel toggles, color-coded net roles, selectable wires, connection markers and separate voltage labels.
@@ -19,6 +19,7 @@
 - Computation tests cover Zener branch balance, RC cutoff magnitude and phase, the complete NAND/XOR truth tables, RL step current, PWM averaged quantities and formula calculator domains. Browser checks include subject filters, an Ohm-law calculation, NAND input selection and a PWM duty change.
 - Dashboard and simulation screenshots for desktop and mobile are in `test-results/`.
 - The browser suite opens the reading library from Explore, checks all seven entries, verifies Vietnamese and English page locators, and follows the rectifier's reading link to Hart.
+- A fresh browser can open all six regions and twelve lessons before completing a quiz. The browser suite checks the field guide and quiz on each lesson and verifies that progress is still zero after browsing.
 
 ## Source review
 

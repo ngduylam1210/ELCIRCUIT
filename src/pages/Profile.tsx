@@ -14,7 +14,7 @@ export function BadgeCard({ badge }: { badge: typeof badges[number] }) {
   const progress = useProgress()
   const value = Math.min(progress[badge.key].length, badge.goal)
   const earned = value === badge.goal
-  return <div className="badge-card"><div className={'badge-icon tone-' + badge.color}><Icon name={badge.icon} size={28}/></div><div><h3>{t(badge.title)}</h3><p>{t(badge.description)}</p><small>{earned ? t("Earned") : value + ' / ' + badge.goal + ' · ' + t('Locked')}</small><ProgressBar value={value} total={badge.goal} label={t('{name} progress', { name: t(badge.title) })} /></div></div>
+  return <div className="badge-card"><div className={'badge-icon tone-' + badge.color}><Icon name={badge.icon} size={28}/></div><div><h3>{t(badge.title)}</h3><p>{t(badge.description)}</p><small>{earned ? t("Earned") : value + ' / ' + badge.goal + ' · ' + t('Not yet earned')}</small><ProgressBar value={value} total={badge.goal} label={t('{name} progress', { name: t(badge.title) })} /></div></div>
 }
 export function ActivityList({ limit }: { limit?: number }) {
   const { t, language } = useLanguage()

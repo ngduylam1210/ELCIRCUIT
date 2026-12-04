@@ -212,7 +212,6 @@ kbd { margin-inline-start: auto; border: 1px solid #e0e5d8; border-radius: 5px; 
 .tree-connections path.traversed { stroke: #5d8b5b; }
 .tree-node { position: absolute; top: var(--y); left: var(--x); transform: translate(-50%, -50%); width: max-content; max-width: 27%; display: flex; align-items: center; gap: 5px; border: 1px solid #9bba98; background: #e9f2e4; color: #215338; border-radius: 9px; padding: 6px 8px; font-size: .86rem; line-height: 1.2; font-weight: 700; }
 .tree-node svg { flex: 0 0 16px; }
-.tree-node.locked { background: #fffdf3; border-color: #d7ccb0; color: #46554c; }
 .tree-node:hover { border-color: var(--green); text-decoration: underline; }
 .skill-tier { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
 .tier-marker { position: relative; display: flex; justify-content: center; padding-top: 2px; }

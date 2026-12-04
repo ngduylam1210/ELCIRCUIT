@@ -4,6 +4,7 @@ import { mkdir, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { chromium } from 'playwright-core'
+import { lessons, regions } from '../src/data/learning.ts'
 
 const root = resolve('dist')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }
@@ -84,10 +85,20 @@ try {
   await go('explore','Explore the world')
   assert.equal(await page.locator('.map-card img').getAttribute('src'), '/art/engineering-map.webp')
   assert.ok(await page.locator('.map-card img').evaluate(img => img.complete && img.naturalWidth > 0))
-  await page.getByRole('link', { name: 'Analog Valley, locked', exact: true }).click()
+  for (const region of regions) {
+    await page.getByRole('link', { name: region.title + ', available', exact: true }).waitFor()
+  }
+  await page.getByRole('link', { name: 'Analog Valley, available', exact: true }).click()
   await heading('Analog Valley').waitFor()
+  for (const lesson of lessons) {
+    await go('skills/' + lesson.id, lesson.title)
+    await heading('Field guide').waitFor()
+    await heading('Check your understanding').waitFor()
+  }
+  await go('skills', 'Skills Tree')
+  await page.getByText('0 of 12 skills completed', { exact: true }).waitFor()
   await go('skills/networks','Series and parallel paths')
-  await heading('Unlock this lesson').waitFor()
+  await heading('Suggested background').waitFor()
   await link('Ohm’s law and current flow').click()
   await page.getByLabel('Current doubles', { exact: true }).check()
   await button('Check answer').click()

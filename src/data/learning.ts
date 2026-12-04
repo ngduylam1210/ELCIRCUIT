@@ -27,4 +27,3 @@ export const lessons: Lesson[] = [
 ]
 
 export const lessonById = (id: string) => lessons.find(lesson => lesson.id === id)
-export const isUnlocked = (lesson: Lesson, completed: string[]) => lesson.requires.every(id => completed.includes(id))
