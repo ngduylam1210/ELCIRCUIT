@@ -17,6 +17,7 @@ import { experiments } from './data/practice'
 import { referenceById, references } from './data/references'
 import { References } from './pages/References'
 import { Formulas } from './pages/Formulas'
+import { CircuitAnalysis } from './pages/CircuitAnalysis'
 import { formulas } from './data/formulas'
 import './styles.css'
 
@@ -27,6 +28,7 @@ const navigation: { id: string; title: string; icon: IconName; group: string }[]
   { id: 'components', title: 'Components', icon: 'chip', group: 'Workbench' },
   { id: 'formulas', title: 'Formula handbook', icon: 'book', group: 'Workbench' },
   { id: 'simulations', title: 'Simulations', icon: 'wave', group: 'Workbench' },
+  { id: 'circuit-analysis', title: 'Circuit analysis', icon: 'chip', group: 'Workbench' },
   { id: 'practice', title: 'Practice Lab', icon: 'flask', group: 'Workbench' },
   { id: 'achievements', title: 'Achievements', icon: 'trophy', group: 'My journey' },
   { id: 'profile', title: 'Profile', icon: 'user', group: 'My journey' },
@@ -61,6 +63,7 @@ function RouteView({ section, id }: { section: string; id?: string }): ReactNode
   if (section === 'skills') { if (!id) return <Skills />; const lesson = lessonById(id); if (lesson) return <LessonPage lesson={lesson}/> }
   if (section === 'components') { if (!id) return <Components />; const part = parts.find(item => item.id === id); if (part) return <ComponentDetail part={part}/> }
   if (section === 'simulations') { const circuit = id ? circuits.find(item => item.id === id) : circuits[0]; if (circuit) return <Simulations circuit={circuit}/> }
+  if (section === 'circuit-analysis' && !id) return <CircuitAnalysis />
   if (section === 'practice') { if (!id) return <Practice />; const experiment = experiments.find(item => item.id === id); if (experiment) return <ExperimentPage experiment={experiment}/> }
   if (section === 'achievements' && !id) return <Achievements />
   if (section === 'profile' && !id) return <Profile />

@@ -44,8 +44,9 @@ export function Profile() {
   const earned = badges.filter(badge => progress[badge.key].length >= badge.goal)
   function save(event: FormEvent) {
     event.preventDefault()
-    progress.settings(name.trim() || 'Explorer', motion)
-    setName(name.trim() || 'Explorer')
+    const displayName = name.trim().normalize('NFC') || 'Explorer'
+    progress.settings(displayName, motion)
+    setName(displayName)
     setMessage('Profile settings saved.')
   }
   return <><PageHeading title={t("My learning journal")} description={t("Your profile, field notes and learning history on this browser.")} icon="user" />

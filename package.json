@@ -6,8 +6,8 @@
     "scripts":  {
                     "dev":  "vite",
                     "build":  "tsc --noEmit \u0026\u0026 vite build",
-                    "preview":  "vite preview",
-                    "test":  "node --test tests/engine.test.mjs",
+                    "preview":  "vite preview --configLoader native",
+                    "test":  "node --test tests/engine.test.mjs tests/analysis.test.mjs",
                     "test:browser":  "node --test tests/browser.mjs"
                 },
     "dependencies":  {

@@ -12,6 +12,7 @@ import { logicOutput } from './electronicsMath'
 import { subjects } from '../data/subjects'
 import { formulas } from '../data/formulas'
 import type { Subject } from './circuits'
+import { TextLink } from '../ui'
 
 export type BenchState = { parameters: Parameters; time: number; closed: boolean; result: Result }
 
@@ -141,9 +142,6 @@ export function Bench({ circuit, children }: { circuit: Circuit; children?: (sta
         </div>
       </div>
       <aside className="bench-left" id={panelId + 'tools'} hidden={!panels.tools}>
-        {!children && <><h3>{t("Example circuits")}</h3>{(Object.keys(subjects) as Subject[]).map(subject => <div key={subject} className="bench-examples">
-          <h4>{subjects[subject][language]}</h4>{circuits.filter(example => (example.subject ?? 'basic') === subject).map(example => <a key={example.id} className={example.id === circuit.id ? 'active' : ''} aria-current={example.id === circuit.id ? 'page' : undefined} href={'#/simulations/' + example.id}>{t(example.title)}</a>)}
-        </div>)}</>}
         <h3>{t("Component library")}</h3><a className="text-link" href="#/components">{t("Browse component journal")}</a>
         <div className="element-list">{circuit.elements.map(item => <button type="button" key={item.id} className={selected === item.id ? 'active' : ''} aria-pressed={selected === item.id} onClick={() => inspect(item.id)}>{item.id} · {t(item.label)}</button>)}</div>
       </aside>
@@ -170,6 +168,25 @@ export function Bench({ circuit, children }: { circuit: Circuit; children?: (sta
   </div>{children?.({ parameters, time, closed, result })}</>
 }
 export function Simulations({ circuit }: { circuit: Circuit }) {
-  const { t } = useLanguage()
-  return <><h1 className="workspace-heading">{t("Circuit simulations")}</h1><Bench circuit={circuit} key={circuit.id}/></>
+  const { language, t } = useLanguage()
+  const [selected, setSelected] = useState(circuit)
+  const pickerId = useId()
+  return <>
+    <header className="workspace-header">
+      <h1 className="workspace-heading">{t('Circuit simulations')}</h1>
+      <TextLink href="#/circuit-analysis">{t('Circuit analysis')}</TextLink>
+      <div className="circuit-picker">
+        <label htmlFor={pickerId}>{t('Choose a circuit')}</label>
+        <select id={pickerId} value={selected.id} onChange={event => {
+          const next = circuits.find(item => item.id === event.target.value)
+          if (next) setSelected(next)
+        }}>
+          {(Object.keys(subjects) as Subject[]).map(subject => <optgroup key={subject} label={subjects[subject][language]}>
+            {circuits.filter(item => (item.subject ?? 'basic') === subject).map(item => <option key={item.id} value={item.id}>{t(item.title)}</option>)}
+          </optgroup>)}
+        </select>
+      </div>
+    </header>
+    <Bench circuit={selected} key={selected.id}/>
+  </>
 }

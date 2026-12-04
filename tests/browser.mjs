@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core'
 import { lessons, regions } from '../src/data/learning.ts'
 
 const root = resolve('dist')
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff': 'font/woff' }
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname
   const target = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname))
@@ -37,6 +37,24 @@ try {
 
   await go('', 'Tổng quan học tập')
   assert.equal(await page.locator('html').getAttribute('lang'), 'vi')
+  const vietnameseName = 'Nguyễn Thị Hường'
+  const fontResults = await page.evaluate(async sample => {
+    const canvas = document.createElement('canvas').getContext('2d')
+    const decomposed = sample.normalize('NFD')
+    return Promise.all(['700 36px "ELCircuit Serif"', '400 16px "ELCircuit Sans"'].map(async font => {
+      const faces = await document.fonts.load(font, decomposed)
+      canvas.font = font
+      return {
+        font,
+        loaded: faces.some(face => face.status === 'loaded'),
+        widthDifference: Math.abs(canvas.measureText(sample).width - canvas.measureText(decomposed).width),
+      }
+    }))
+  }, vietnameseName)
+  for (const { font, loaded, widthDifference } of fontResults) {
+    assert.ok(loaded, font + ' must load locally')
+    assert.ok(widthDifference < .1, font + ' must give both Unicode forms the same width')
+  }
   for (const [path, title] of [['explore','Khám phá thế giới'],['skills','Cây kỹ năng'],['components','Thư viện linh kiện'],['simulations','Mô phỏng mạch'],['practice','Phòng thực hành'],['achievements','Thành tích'],['profile','Nhật ký học tập']]) {
     await go(path, title)
   }
@@ -81,6 +99,49 @@ try {
     await heading(title).waitFor()
     assert.equal(await nav.getByRole('link', { name: tab, exact: true }).getAttribute('aria-current'), 'page')
   }
+
+  await go('circuit-analysis', 'Circuit analysis')
+  await button('Use LED example').click()
+  await button('Analyze circuit').click()
+  await heading('Matched topology · LED current limiter').waitFor()
+  await page.getByText(/Changed the series resistor from 100 Ω to 330 Ω/).waitFor()
+  await page.getByRole('group', { name: 'LED current limiter circuit schematic' }).waitFor()
+  await button('Interpreted input').click()
+  assert.match(await page.locator('.analysis-connections tr').filter({ hasText: 'R1 · Resistor R1' }).textContent(), /100 Ω/)
+  await button('Suggested circuit').click()
+  await page.getByLabel('LED design target (mA)', { exact: true }).fill('5')
+  await page.getByText(/Changed the series resistor from 100 Ω to 680 Ω/).waitFor()
+  await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
+  await page.screenshot({ path: 'test-results/circuit-analysis.png', fullPage: true })
+  await page.getByLabel('Circuit description').fill('An operational amplifier bridge')
+  await button('Analyze circuit').click()
+  await heading('No supported topology could be confirmed').waitFor()
+  await page.getByLabel('Circuit description').fill('')
+  const imageFixture = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAATElEQVR4nGP8//8/Ay0BE01NZxgOFrDAWYyMjNQy9D9SvLLgkiAbMKI6dOjHAdOoBYTAaBARBKNBNJhKUwaqFqhwwDhaZRICQz8fAAAB3wwyR/i8TgAAAABJRU5ErkJggg=='
+  await page.getByLabel('Schematic image', { exact: true }).setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') })
+  await page.getByRole('alert').filter({ hasText: /Use a PNG or JPG/ }).waitFor()
+  await page.getByLabel('Schematic image', { exact: true }).setInputFiles({ name: 'upload.png', mimeType: 'image/png', buffer: Buffer.from(imageFixture, 'base64') })
+  await page.getByRole('img', { name: 'Submitted circuit image' }).waitFor()
+  await button('Remove image').click()
+  await page.getByLabel('Paste a schematic image here').evaluate((element, base64) => {
+    const clipboard = new DataTransfer()
+    clipboard.items.add(new File([Uint8Array.from(atob(base64), character => character.charCodeAt(0))], 'paste.png', { type: 'image/png' }))
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: clipboard, bubbles: true, cancelable: true }))
+  }, imageFixture)
+  await page.getByText('paste.png', { exact: true }).waitFor()
+  let deliverImage
+  const imageResponse = new Promise(resolve => { deliverImage = resolve })
+  await page.route('**/api/circuit-analysis', async route => {
+    assert.equal(route.request().postDataJSON().image, 'data:image/png;base64,' + imageFixture)
+    await imageResponse
+    await route.fulfill({ json: { circuitId: 'divider', values: { voltage: 9, r1: 1000 }, observations: [], targetMa: null, resistorWatts: null, review: true, note: 'R2 marking unclear.' } })
+  })
+  await button('Analyze circuit').click()
+  await page.getByText('Reading the input and matching it to a circuit model.').waitFor()
+  deliverImage()
+  await heading('Matched topology · Voltage divider').waitFor()
+  await page.getByText('R2 marking unclear.').waitFor()
+  await page.unroute('**/api/circuit-analysis')
 
   await go('explore','Explore the world')
   assert.equal(await page.locator('.map-card img').getAttribute('src'), '/art/engineering-map.webp')
@@ -133,9 +194,22 @@ try {
   assert.ok(await page.locator('.current-flow').count() > 0)
 
   const circuitNames = [['series','Series resistors'],['parallel','Parallel resistors'],['divider','Voltage divider'],['led','LED current limiter'],['rectifier','Diode rectifier'],['mosfet','MOSFET DC switch'],['rc','Capacitor charging'],['zener','Zener shunt regulator'],['low-pass','RC low-pass filter'],['nand','NAND gate'],['xor','XOR gate'],['rl','RL step response'],['pwm','PWM resistive load']]
+  await go('simulations/rc', 'Circuit simulations')
+  const picker = page.getByLabel('Choose a circuit', { exact: true })
+  assert.equal(await picker.inputValue(), 'rc')
+  assert.equal(await picker.locator('optgroup').count(), 4)
+  assert.equal(await picker.locator('option').count(), circuitNames.length)
+  const simulationUrl = page.url()
+  await button('Run').click()
+  await picker.focus()
+  await picker.selectOption('series')
+  assert.equal(await button('Pause').isDisabled(), true)
+  assert.equal(await picker.evaluate(element => document.activeElement === element), true)
+  assert.equal(await page.getByLabel('Source voltage', { exact: false }).inputValue(), '9')
   for (const [id, title] of circuitNames) {
-    await go('simulations/' + id, 'Circuit simulations')
+    await picker.selectOption(id)
     await page.getByRole('group', { name: title + ' circuit schematic' }).waitFor()
+    assert.equal(page.url(), simulationUrl)
     const overlaps = await page.locator('.circuit-view').evaluate(scene => {
       const labels = [...scene.querySelectorAll('.symbol-label rect')].map(rect => rect.getBoundingClientRect())
       return [...scene.querySelectorAll('.wire-group .net-wire')].some(path => {
@@ -184,7 +258,7 @@ try {
   const normal = await canvas.boundingBox()
   assert.ok(normal.height > 500 && normal.width > 900)
   await button('Component tools').click()
-  await page.getByRole('link', { name: 'Voltage divider', exact: true }).waitFor()
+  await page.locator('.bench-left').getByRole('button', { name: 'R1 · Resistor R1', exact: true }).waitFor()
   assert.ok((await canvas.boundingBox()).width < normal.width)
   await page.reload()
   assert.equal(await button('Component tools').getAttribute('aria-expanded'), 'true')
@@ -247,18 +321,27 @@ try {
   await go('achievements','Achievements')
   await page.getByText('4 of 6 earned', { exact: true }).waitFor()
   await go('profile','My learning journal')
-  await page.getByLabel('Display name').fill('Ada')
+  const displayName = page.getByLabel('Display name')
+  const inputSession = await context.newCDPSession(page)
+  const composingName = vietnameseName.normalize('NFD')
+  await displayName.fill('')
+  await inputSession.send('Input.imeSetComposition', { text: 'Nguyê', selectionStart: 5, selectionEnd: 5 })
+  assert.equal(await displayName.inputValue(), 'Nguyê')
+  await inputSession.send('Input.insertText', { text: composingName })
+  assert.equal(await displayName.inputValue(), composingName)
+  await inputSession.detach()
   await page.getByLabel('Animate current flow').uncheck()
   await button('Save settings').click()
   await page.reload()
-  await heading('Ada').waitFor()
+  await heading(vietnameseName).waitFor()
+  assert.equal(await displayName.inputValue(), vietnameseName)
   await go('simulations/series','Circuit simulations')
   await button('Run').click()
   assert.equal(await page.locator('.current-flow.moving').count(), 0)
   await go('profile','My learning journal')
   await button('Reset local progress').click()
   await button('Cancel').click()
-  await heading('Ada').waitFor()
+  await heading(vietnameseName).waitFor()
   await button('Reset local progress').click()
   await button('Reset progress').click()
   await heading('Explorer').waitFor()
@@ -266,7 +349,7 @@ try {
 
   for (const width of [360, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 880 })
-    const pages = [['','Your learning dashboard','Tổng quan học tập'],['explore','Explore the world','Khám phá thế giới'],['skills','Skills Tree','Cây kỹ năng'],['components','Component library','Thư viện linh kiện'],['formulas','Formula handbook','Sổ tay công thức'],['simulations','Circuit simulations','Mô phỏng mạch'],['practice','Practice laboratory','Phòng thực hành'],['achievements','Achievements','Thành tích'],['profile','My learning journal','Nhật ký học tập']]
+    const pages = [['','Your learning dashboard','Tổng quan học tập'],['explore','Explore the world','Khám phá thế giới'],['skills','Skills Tree','Cây kỹ năng'],['components','Component library','Thư viện linh kiện'],['formulas','Formula handbook','Sổ tay công thức'],['simulations','Circuit simulations','Mô phỏng mạch'],['circuit-analysis','Circuit analysis','Phân tích mạch'],['practice','Practice laboratory','Phòng thực hành'],['achievements','Achievements','Thành tích'],['profile','My learning journal','Nhật ký học tập']]
     for (const language of ['vi', 'en']) {
       await page.locator('.language-switch').selectOption(language)
       for (const [path, english, vietnamese] of pages) {
@@ -290,6 +373,8 @@ try {
   await page.screenshot({ path: 'test-results/bench-mobile.png' })
   await page.getByLabel('Language').selectOption('vi')
   await heading('Mô phỏng mạch').waitFor()
+  await page.getByLabel('Chọn mạch', { exact: true }).selectOption('nand')
+  await page.getByRole('group', { name: 'Sơ đồ mạch Cổng NAND', exact: true }).waitFor()
   assert.equal(new Set(await page.locator('.bench-actions button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top))).size, 1)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   await page.getByLabel('Ngôn ngữ').selectOption('en')

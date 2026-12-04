@@ -1,4 +1,5 @@
 export const interfaceVi: Record<string, string> = {
+  "Choose a circuit": "Chọn mạch",
   "Reference": "Tài liệu tham khảo",
   "Reading library": "Tài liệu tham khảo",
   "Further reading": "Đọc thêm",
